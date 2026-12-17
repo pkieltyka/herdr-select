@@ -15,9 +15,10 @@ import (
 var ram string
 
 const (
-	minimumWidth = 80
+	minimumWidth  = 80
+	minimumHeight = 20
 	// Full ram (16), minimum form (9), panel padding (2), footer reserve (1).
-	minimumHeight = 28
+	fullLogoHeight = 28
 )
 
 type layout struct {
@@ -96,6 +97,8 @@ func (m *Model) layout() layout {
 	l.logo = strings.Split(strings.TrimRight(ram, "\n"), "\n")
 	if m.compact {
 		l.logo = []string{"herdr"}
+	} else if m.height < fullLogoHeight {
+		l.logo = l.logo[:max(0, len(l.logo)-(fullLogoHeight-m.height))]
 	}
 	// Preserve enough room for the complete form before adding decorative space.
 	// Budget for the form in every view to keep decorative spacing consistent.

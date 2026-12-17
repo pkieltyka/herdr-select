@@ -96,20 +96,20 @@ The bottom footer shows `Confirm [enter]` while the confirmation choices have fo
 
 ## Small terminals
 
-The fixed minimum is **80 columns × 28 rows**, across all views. Below either dimension, replace the entire UI (including logo, panel, and footer) with this centered block on the normal near-black background; style the title bold cyan and the dimensions/instruction in light text:
+The fixed minimum is **80 columns × 20 rows** across all views. Below either dimension, replace the entire UI with a centered message on the normal near-black background. Style the title bold cyan and the dimensions and instruction in light text.
 
 ```text
 Terminal too small
 
 Current: 68 × 28
-Minimum: 80 × 28
+Minimum: 80 × 20
 
 Resize to continue
 ```
 
 Always use the actual current dimensions. Remove blank rows and shorten the message as needed; clip gracefully down to a single cell, and render nothing at zero width or height. Esc or Ctrl+C exits when idle. Ignore all other input, including paste, to prevent hidden edits or actions; pending-operation protection remains in effect and asynchronous results/notice expiry continue to process.
 
-Enlarging restores the active view automatically, with selection, input/cursor/focus, confirmation, and scroll state retained where possible. The 28-row minimum fits the 16-row ram, nine-row form (including one scrollable diagnostic row), two panel padding rows, and one footer reservation. At 80 × 28 or larger, retain the full ram and scroll long lists or diagnostics inside the panel. The locale fallback remains available. Keep the footer full-width and contextual, hidden in the form. This approved fixed minimum replaces the earlier adaptive compact-logo layout.
+Enlarging restores the active view automatically, with selection, input/cursor/focus, confirmation, and scroll state retained where possible. Show all 16 logo rows at heights of 28 rows or more. Below 28 rows, crop one logo row from the bottom for each row the terminal loses, leaving eight logo rows at the 20-row minimum. Restore the cropped rows as the terminal grows. Scroll long lists or diagnostics inside the panel. The locale fallback remains available. Keep the footer full-width and contextual, hidden in the form.
 
 ## Review state
 

@@ -642,7 +642,7 @@ func TestLongConfirmationAndEscapedDiagnostics(t *testing.T) {
 
 func TestValidationKeepsMinimumSizeFormEditable(t *testing.T) {
 	m, _ := ready()
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 28})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	press(m, "enter")
 	if m.tooSmall() {
 		t.Fatal("empty form should fit")
@@ -663,7 +663,7 @@ func TestValidationKeepsMinimumSizeFormEditable(t *testing.T) {
 	if buttonRow() != before {
 		t.Fatal("validation shifted buttons")
 	}
-	assertBounds(t, m, 80, 28)
+	assertBounds(t, m, 80, 20)
 	press(m, "backspace")
 	if m.input.Value() != "" || m.tooSmall() {
 		t.Fatal("cannot correct invalid input")
@@ -682,7 +682,7 @@ func TestMinimumSizePickerPreservesDiagnosticsAndActions(t *testing.T) {
 		m.sessions = append(m.sessions, fakeSession(fmt.Sprintf("session-%d", i), false))
 	}
 	m.notice = "Action failed: " + strings.Repeat("failure detail ", 20) + "END"
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 28})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if m.tooSmall() {
 		t.Fatal("picker and diagnostic should fit at minimum size")
 	}
@@ -694,7 +694,7 @@ func TestMinimumSizePickerPreservesDiagnosticsAndActions(t *testing.T) {
 	if !strings.Contains(lines[len(lines)-1], "Open [enter]") {
 		t.Fatal("footer omitted")
 	}
-	assertBounds(t, m, 80, 28)
+	assertBounds(t, m, 80, 20)
 	for range 10 {
 		press(m, "pgdown")
 	}
@@ -709,7 +709,7 @@ func TestMinimumSizePickerPreservesDiagnosticsAndActions(t *testing.T) {
 	if m.notice == "" || m.selected != 1 {
 		t.Fatal("small fallback lost state")
 	}
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 28})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if m.tooSmall() || !strings.Contains(plain(m), "END") {
 		t.Fatal("resize did not restore diagnostic")
 	}
@@ -787,20 +787,20 @@ func TestEveryDiagnosticLineReachable(t *testing.T) {
 
 func TestFixedMinimumAcrossViews(t *testing.T) {
 	for _, view := range []viewKind{loading, picker, newSession, confirm, startupError, discoveryError} {
-		for _, size := range [][2]int{{79, 28}, {80, 27}, {79, 27}, {80, 28}, {81, 28}, {80, 29}} {
+		for _, size := range [][2]int{{79, 20}, {80, 19}, {79, 19}, {80, 20}, {81, 20}, {80, 21}, {149, 20}} {
 			t.Run(fmt.Sprintf("%d/%dx%d", view, size[0], size[1]), func(t *testing.T) {
 				m, _ := ready(fakeSession("work", true))
 				m.view = view
 				m.notice = "underlying diagnostic"
 				m.Update(tea.WindowSizeMsg{Width: size[0], Height: size[1]})
-				wantSmall := size[0] < 80 || size[1] < 28
+				wantSmall := size[0] < 80 || size[1] < 20
 				if m.tooSmall() != wantSmall {
 					t.Fatal("threshold depends on view")
 				}
 				assertBounds(t, m, size[0], size[1])
 				rendered := plain(m)
 				if wantSmall {
-					for _, want := range []string{"Terminal too small", fmt.Sprintf("Current: %d × %d", size[0], size[1]), "Minimum: 80 × 28", "Resize to continue"} {
+					for _, want := range []string{"Terminal too small", fmt.Sprintf("Current: %d × %d", size[0], size[1]), "Minimum: 80 × 20", "Resize to continue"} {
 						if !strings.Contains(rendered, want) {
 							t.Fatalf("missing %q", want)
 						}
@@ -810,8 +810,8 @@ func TestFixedMinimumAcrossViews(t *testing.T) {
 							t.Fatalf("hidden view leaked %q", hidden)
 						}
 					}
-				} else if strings.Contains(rendered, "Terminal too small") || len(m.layout().logo) != 16 {
-					t.Fatal("minimum-sized normal view did not retain full logo")
+				} else if strings.Contains(rendered, "Terminal too small") {
+					t.Fatal("normal view replaced by resize message")
 				}
 			})
 		}
@@ -822,7 +822,7 @@ func TestResizeMessageCenteringAndTinyBounds(t *testing.T) {
 	m, _ := ready()
 	m.Update(tea.WindowSizeMsg{Width: 68, Height: 28})
 	lines := strings.Split(plain(m), "\n")
-	for index, want := range []string{"Terminal too small", "", "Current: 68 × 28", "Minimum: 80 × 28", "", "Resize to continue"} {
+	for index, want := range []string{"Terminal too small", "", "Current: 68 × 28", "Minimum: 80 × 20", "", "Resize to continue"} {
 		line := lines[11+index]
 		if strings.TrimSpace(line) != want {
 			t.Fatalf("message row %d = %q", index, line)
@@ -861,7 +861,7 @@ func TestUndersizedInputGuardAndRecovery(t *testing.T) {
 			m.contentScroll = 2
 			m.formError = "saved error"
 			scroll, calls := m.scroll, len(b.calls)
-			m.Update(tea.WindowSizeMsg{Width: 80, Height: 27})
+			m.Update(tea.WindowSizeMsg{Width: 80, Height: 19})
 			for _, key := range []string{"q", "r", "S", "D", "x", "backspace", "enter", "home", "up", "down", "right", "tab", "shift+tab", "pgdown", "pgup"} {
 				if cmd := press(m, key); cmd != nil {
 					t.Fatalf("hidden key %q scheduled action", key)
@@ -882,7 +882,7 @@ func TestUndersizedInputGuardAndRecovery(t *testing.T) {
 					t.Fatal("quit key performed a hidden action")
 				}
 			}
-			m.Update(tea.WindowSizeMsg{Width: 80, Height: 28})
+			m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 			if m.view != view || m.input.Value() != "saved-name" || m.selected != 1 || m.confirmation.Name != "work" {
 				t.Fatal("resize recovery lost state")
 			}
@@ -1070,14 +1070,14 @@ func TestResizeRecoveryRestartsHiddenFormCursor(t *testing.T) {
 	if visible == hidden || blink == nil {
 		t.Fatal("fixture did not enter the hidden cursor phase")
 	}
-	if _, cmd := m.Update(tea.WindowSizeMsg{Width: 81, Height: 28}); cmd != nil || m.input.View() != hidden {
+	if _, cmd := m.Update(tea.WindowSizeMsg{Width: 81, Height: 27}); cmd != nil || m.input.View() != hidden {
 		t.Fatal("normal resize restarted cursor blinking")
 	}
-	m.Update(tea.WindowSizeMsg{Width: 80, Height: 27})
+	m.Update(tea.WindowSizeMsg{Width: 80, Height: 19})
 	if _, cmd := m.Update(blink()); cmd != nil || m.input.View() != hidden {
 		t.Fatal("hidden form processed cursor input")
 	}
-	_, blink = m.Update(tea.WindowSizeMsg{Width: 80, Height: 28})
+	_, blink = m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 	if blink == nil || m.input.View() != visible {
 		t.Fatal("resize recovery did not restore the cursor and schedule blinking")
 	}
@@ -1110,8 +1110,8 @@ func TestResizeRecoveryPreservesFormButtonFocusAndBusyState(t *testing.T) {
 				}
 			}
 			focus, busy := m.focus, m.busy
-			m.Update(tea.WindowSizeMsg{Width: 80, Height: 27})
-			_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 28})
+			m.Update(tea.WindowSizeMsg{Width: 80, Height: 19})
+			_, cmd := m.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
 			if cmd != nil || m.focus != focus || m.busy != busy || m.input.Focused() || m.input.Position() != 3 || m.input.Value() != "saved-name" {
 				t.Fatal("resize recovery stole focus or changed pending input")
 			}
@@ -1119,8 +1119,8 @@ func TestResizeRecoveryPreservesFormButtonFocusAndBusyState(t *testing.T) {
 	}
 }
 
-func TestShortTerminalKeepsFullLogoAndControls(t *testing.T) {
-	for _, height := range []int{28, 29, 30, 31, 36, 40} {
+func TestShortTerminalCropsLogoAndKeepsControls(t *testing.T) {
+	for _, height := range []int{20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 36, 40} {
 		for _, state := range []string{"loading", "picker", "unavailable", "form", "validation", "submitting", "stop", "delete", "stop-delete", "stop-delete-hc", "startup", "discovery"} {
 			t.Run(fmt.Sprintf("%s/%d", state, height), func(t *testing.T) {
 				m, b := ready(fakeSession("work", true))
@@ -1186,27 +1186,33 @@ func TestShortTerminalKeepsFullLogoAndControls(t *testing.T) {
 				}
 				lines := strings.Split(rendered, "\n")
 				logo := strings.Split(strings.TrimRight(ram, "\n"), "\n")
+				logoWidth := ansi.StringWidth(longest(logo))
+				logo = logo[:len(logo)-max(0, 28-height)]
+				if !slices.Equal(m.layout().logo, logo) {
+					t.Fatalf("expected the first %d logo rows", len(logo))
+				}
 				start := 0
 				for start < len(lines) && strings.TrimSpace(lines[start]) == "" {
 					start++
 				}
 				for i, line := range logo {
-					if start+i >= len(lines) || strings.TrimSpace(lines[start+i]) != strings.TrimSpace(line) {
-						t.Fatalf("full logo row %d missing or clipped", i)
+					want := strings.Repeat(" ", (80-logoWidth)/2) + strings.TrimRight(line, " ")
+					if start+i >= len(lines) || strings.TrimRight(lines[start+i], " ") != want {
+						t.Fatalf("logo row %d missing, shifted, or clipped", i)
 					}
 				}
 				if m.view == newSession {
 					if strings.TrimSpace(lines[len(lines)-1]) != "" || strings.Contains(rendered, "[enter]") {
 						t.Fatal("form footer reservation lost")
 					}
-					wantGap := min(2, height-28)
+					wantGap := min(2, max(0, height-28))
 					// The panel's own top padding follows the decorative gap.
 					titleRow := start + len(logo) + wantGap + 1
 					if !strings.Contains(lines[titleRow], "New Session") {
 						t.Fatal("form gap did not contract/expand with available height")
 					}
-					if height == 28 && (start != 0 || !strings.Contains(lines[25], "Cancel")) {
-						t.Fatal("minimum form did not use all available rows")
+					if height <= 28 && (start != 0 || !strings.Contains(lines[height-3], "Cancel")) {
+						t.Fatal("short form did not use all available rows")
 					}
 				} else {
 					footer := strings.Join(m.footerLinesFor(m.footerActions()), "\n")
@@ -1229,12 +1235,12 @@ func TestShortTerminalResizeKeepsSelectedSessionVisible(t *testing.T) {
 		press(m, "down")
 	}
 	snapshot := m.now
-	for _, height := range []int{28, 27, 28, 40, 29, 30, 28} {
+	for _, height := range []int{28, 27, 20, 19, 20, 40, 29, 30, 20} {
 		m.Update(tea.WindowSizeMsg{Width: 80, Height: height})
 		if m.selected != len(m.sessions) || !m.now.Equal(snapshot) {
 			t.Fatal("resize changed selection or recency snapshot")
 		}
-		if height < 28 {
+		if height < 20 {
 			continue
 		}
 		if !strings.Contains(plain(m), "work-39") || !strings.Contains(plain(m), "Completed operation") {
